@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RI } from "../engine/layout";
 import { onImagesChanged, previewImages } from "../render/images";
 import { renderToCanvas } from "../render/renderer";
+import { perf } from "../perf/probe";
 import { useStore } from "../store/store";
 
 const fontListeners = new Set<() => void>();
@@ -15,6 +16,8 @@ export function Surface({ items, w, h, width, className, title, style }: { items
   const ref = useRef<HTMLCanvasElement>(null);
   const [tick, setTick] = useState(0);
   const picking = useStore((s) => s.picking);
+  if (import.meta.env.MODE !== "production") perf().renders++;
+  useEffect(() => { if (import.meta.env.MODE !== "production") perf().mounts++; }, []);
   useEffect(() => onImagesChanged(() => setTick((t) => t + 1)), []);
   useEffect(() => { const f = () => setTick((t) => t + 1); fontListeners.add(f); return () => { fontListeners.delete(f); }; }, []);
   useEffect(() => {
@@ -22,7 +25,12 @@ export function Surface({ items, w, h, width, className, title, style }: { items
     if (!c || width <= 0) return;
     const dpr = window.devicePixelRatio || 1;
     const px = Math.min(width * dpr, MAX_PX, (MAX_PX * w) / h);
-    const id = requestAnimationFrame(() => renderToCanvas(items, w, h, { scale: px / w, images: previewImages }, c));
+    const id = requestAnimationFrame(() => {
+      if (import.meta.env.MODE === "production") { renderToCanvas(items, w, h, { scale: px / w, images: previewImages }, c); return; }
+      const t0 = performance.now(), p = perf();
+      renderToCanvas(items, w, h, { scale: px / w, images: previewImages }, c);
+      p.draws++; p.resets++; p.drawMs += performance.now() - t0; // renderToCanvas always reassigns width/height today
+    });
     return () => cancelAnimationFrame(id);
   }, [items, w, h, width, tick]);
   return (

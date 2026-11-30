@@ -97,6 +97,7 @@ scripts/       offline check, icon, desktop launcher
 ## Documentation
 
 - [User guide](docs/USER_GUIDE.md): your first issue, printer calibration, trimming and folding
+- [Performance](docs/PERFORMANCE.md): budgets, how to measure, current numbers
 - [Changelog](CHANGELOG.md)
 - [Spec](docs/ZINE_SPEC.md)
 

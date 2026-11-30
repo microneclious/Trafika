@@ -9,6 +9,11 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   </React.StrictMode>,
 );
 
+// Perf builds only (see scripts/perf): `?selftest` runs the scripted scenarios in this page.
+if (import.meta.env.MODE !== "production" && new URLSearchParams(location.search).has("selftest")) {
+  void import("./perf/selftest").then((m) => m.run());
+}
+
 // Web version: cache the app for offline use. (The desktop app is already local.)
 if (!inTauri() && import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
