@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.0.1 (2026-11-30)
+
+### Fixed
+- **Zoom zooms the whole app.** Ctrl + / Ctrl − / Ctrl 0 and Ctrl+scroll now scale the whole interface,
+  like any website. In the web app the browser does it; the Linux app does it itself and remembers your
+  level. Photos and text redraw sharp at the new size. Each panel zooms with the − / % / + control in its
+  corner (click the % to fit again).
+- **The line between the post and the zine resizes them.** Drag it, use the arrow keys, or double-click
+  to reset. It no longer selects text and buttons while you drag, and the width is remembered.
+- **No more sliver of the next slide.** At some window sizes and display scalings (e.g. 125 %), a
+  1-pixel edge of the neighbouring slide showed at the side of the Instagram post.
+- A carousel drag cut short (switching windows, a cancelled touchpad gesture) now always lands on a
+  whole slide instead of stopping between two.
+
+### For developers
+- Performance harness (`npm run perf`, `npm run perf:webkitgtk`) and `docs/PERFORMANCE.md` with budgets
+  and the 1.0.0 baseline.
+
 ## v1.0.0 (2026-11-25)
 
 The first public release, under its new name, Trafika (formerly "Fixer").
