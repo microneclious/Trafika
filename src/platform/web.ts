@@ -50,6 +50,7 @@ const FONT_INDEX = "fonts/index.json";
 export const webPlatform: Platform = {
   kind: "web",
   caps: { printers: false, systemFonts: false, folders: false, volatile: true },
+  setUiZoom: null,
   async rootLabel() {
     const s = await openStore();
     return s.kind === "opfs" ? "this browser (private file storage)" : "this browser (IndexedDB)";

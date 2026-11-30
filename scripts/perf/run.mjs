@@ -255,13 +255,11 @@ async function runBrowser(type, url) {
     await page.mouse.up();
   }));
 
-  results.push(await measure(page, "ctrl+wheel zoom", async () => {
-    const c = await center(zine.locator(".viewport"));
-    await page.mouse.move(c.x, c.y);
-    await page.keyboard.down("Control");
-    for (let s = 0; s < 10; s++) { await page.mouse.wheel(0, -100); await sleep(30); }
-    for (let s = 0; s < 10; s++) { await page.mouse.wheel(0, 100); await sleep(30); }
-    await page.keyboard.up("Control");
+  // 1.0.0 zoomed the panel with Ctrl+wheel (20 ticks); since 1.0.1 Ctrl+wheel zooms the whole app and
+  // the panel has − / + buttons. 8 steps in and 8 out at ×1.25 covers the same range.
+  results.push(await measure(page, "panel zoom", async () => {
+    for (let s = 0; s < 8; s++) { await zine.getByRole("button", { name: "Zoom in" }).click(); await sleep(60); }
+    for (let s = 0; s < 8; s++) { await zine.getByRole("button", { name: "Zoom out" }).click(); await sleep(60); }
   }));
 
   if (cdp) await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });

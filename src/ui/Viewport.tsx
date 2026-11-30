@@ -11,8 +11,9 @@ if (typeof window !== "undefined") {
 }
 
 /**
- * Zoom/pan canvas area, design-app style: Ctrl+wheel zooms at the cursor, wheel pans when zoomed in
- * (Shift = sideways), Space-drag / middle-drag / Hand tool pans. Children re-render at the zoomed size,
+ * Zoom/pan canvas area: the − / % / + control zooms this panel (double-click empty space to reset),
+ * wheel pans when zoomed in (Shift = sideways), Space-drag / middle-drag / Hand tool pans. Ctrl+wheel
+ * is left alone: it zooms the whole app (see uiZoom.ts). Children re-render at the zoomed size,
  * so text and photos stay sharp instead of being scaled up.
  */
 export function Viewport({ panel, base, wheelPan = true, children, className }: {
@@ -45,25 +46,14 @@ export function Viewport({ panel, base, wheelPan = true, children, className }: 
   const left = box.w / 2 + cam.x - size.w / 2;
   const top = box.h / 2 + cam.y - size.h / 2;
 
-  // native wheel listener (non-passive) so Ctrl+wheel never zooms the whole webview
+  // native wheel listener (non-passive) so panning a zoomed panel doesn't scroll the page
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) return; // whole-app zoom
       const st = useStore.getState();
       const c = st.cams[panel];
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
-        const r = el.getBoundingClientRect();
-        const px = e.clientX - r.left, py = e.clientY - r.top;
-        const bb = base(Math.max(0, r.width - 48), Math.max(0, r.height - 48));
-        const z0 = c.zoom, z1 = clampZoom(z0 * Math.exp(-e.deltaY * 0.0018));
-        const l0 = r.width / 2 + c.x - (bb.w * z0) / 2, t0 = r.height / 2 + c.y - (bb.h * z0) / 2;
-        const ux = (px - l0) / z0, uy = (py - t0) / z0;
-        const l1 = px - ux * z1, t1 = py - uy * z1;
-        st.setCam(panel, { zoom: z1, x: l1 - r.width / 2 + (bb.w * z1) / 2, y: t1 - r.height / 2 + (bb.h * z1) / 2 });
-        return;
-      }
       if (!wheelPan || c.zoom <= 1.001) return;
       e.preventDefault();
       const dx = e.shiftKey ? e.deltaY : e.deltaX, dy = e.shiftKey ? 0 : e.deltaY;
@@ -71,13 +61,20 @@ export function Viewport({ panel, base, wheelPan = true, children, className }: 
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [panel, base, wheelPan]);
+  }, [panel, wheelPan]);
 
+  /** zoom this panel about its centre */
+  const zoomBy = (f: number) => {
+    const c = useStore.getState().cams[panel];
+    const z = clampZoom(f === 0 ? 1 : c.zoom * f);
+    setCam(panel, f === 0 ? { zoom: 1, x: 0, y: 0 } : { zoom: z, x: (c.x * z) / c.zoom, y: (c.y * z) / c.zoom });
+  };
   const handMode = tool === "hand";
   return (
     <div ref={ref} className={"viewport " + (className ?? "") + (handMode || panning ? " hand" : "") + (active ? " is-active" : "")}
       onPointerDownCapture={(e) => {
         if (useStore.getState().active !== panel) useStore.getState().set("active", panel);
+        if ((e.target as HTMLElement).closest(".zoom-ctl")) return; // its buttons, not a pan
         if (e.button === 1 || ((handMode || spaceDown) && e.button === 0)) {
           e.preventDefault(); e.stopPropagation();
           drag.current = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y };
@@ -90,6 +87,11 @@ export function Viewport({ panel, base, wheelPan = true, children, className }: 
       onDoubleClick={(e) => { if (e.target === e.currentTarget) setCam(panel, { zoom: 1, x: 0, y: 0 }); }}>
       <div className="viewport-content" style={{ left, top, width: size.w, height: size.h }}>
         {box.w > 0 && children(cam.zoom, size)}
+      </div>
+      <div className="zoom-ctl" role="group" aria-label={`Zoom ${panel === "feed" ? "post" : "zine"}`} onDoubleClick={(e) => e.stopPropagation()}>
+        <button type="button" aria-label="Zoom out" disabled={cam.zoom <= MIN + 0.001} onClick={() => zoomBy(1 / 1.25)}>−</button>
+        <button type="button" className="pct" title="Fit (double-click empty space also resets)" onClick={() => zoomBy(0)}>{Math.round(cam.zoom * 100)}%</button>
+        <button type="button" aria-label="Zoom in" disabled={cam.zoom >= MAX - 0.001} onClick={() => zoomBy(1.25)}>+</button>
       </div>
     </div>
   );

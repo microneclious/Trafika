@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { autoFlow, impOf, pageChecks, slidesOf } from "./engine/layout";
 import { platform } from "./platform";
 import { type Tool, useStore, type View } from "./store/store";
@@ -49,8 +49,6 @@ export default function App() {
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) { if (!typing) { e.preventDefault(); st.undo(); } return; }
       if (mod && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) { if (!typing) { e.preventDefault(); st.redo(); } return; }
-      if (mod && (e.key === "0" || e.key === "1")) { e.preventDefault(); st.setCam(st.active, { zoom: 1, x: 0, y: 0 }); return; }
-      if (mod && (e.key === "=" || e.key === "+" || e.key === "-")) { e.preventDefault(); const c = st.cams[st.active]; st.setCam(st.active, { zoom: Math.min(8, Math.max(0.25, c.zoom * (e.key === "-" ? 1 / 1.25 : 1.25))) }); return; }
       if (typing || mod) return;
       if (e.key === "Escape") { st.set("picking", null); st.set("sel", null); if (st.tool === "picker") st.set("tool", "move"); return; }
       const tool = TOOLS.find((t) => t.key.toLowerCase() === e.key.toLowerCase());
@@ -124,7 +122,7 @@ export default function App() {
         <main className="split">
           <Rail />
           <Feed />
-          <div className="divider" role="separator" aria-orientation="vertical" />
+          <Divider />
           <Zine />
           <Inspector />
         </main>
@@ -137,6 +135,76 @@ export default function App() {
       {dialog === "settings" && <SettingsDialog onClose={() => setDialog(null)} />}
       {s.toast && <div className="toast" role="status">{s.toast}</div>}
     </div>
+  );
+}
+
+const SPLIT_KEY = "trafika:split";
+const SPLIT_DEFAULT = 0.9 / (0.9 + 1.25); // the Instagram panel's share of the space both panels get
+const MIN_FEED = 260, MIN_ZINE = 340; // px
+
+/** The line between the Instagram and zine panels: drag, arrow keys, or double-click to reset. */
+function Divider() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [share, setShare] = useState(() => {
+    try { const v = Number(localStorage.getItem(SPLIT_KEY)); return v > 0 && v < 1 ? v : SPLIT_DEFAULT; } catch { return SPLIT_DEFAULT; }
+  });
+  const [dragging, setDragging] = useState(false);
+  const frame = useRef(0);
+
+  // the grid reads these; set on the element directly so a drag doesn't re-render the app
+  const write = (f: number) => {
+    const split = ref.current?.parentElement;
+    if (!split) return f;
+    const feed = ref.current!.previousElementSibling!.getBoundingClientRect(), zine = ref.current!.nextElementSibling!.getBoundingClientRect();
+    const room = feed.width + zine.width;
+    const v = room > MIN_FEED + MIN_ZINE ? Math.min(1 - MIN_ZINE / room, Math.max(MIN_FEED / room, f)) : f;
+    split.style.setProperty("--feed-fr", `${v}fr`);
+    split.style.setProperty("--zine-fr", `${1 - v}fr`);
+    return v;
+  };
+  const commit = (f: number) => {
+    const v = write(f);
+    setShare(v);
+    try { localStorage.setItem(SPLIT_KEY, String(v)); } catch { /* private mode */ }
+  };
+  useLayoutEffect(() => { write(share); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const at = (clientX: number) => {
+    const feed = ref.current!.previousElementSibling!.getBoundingClientRect(), zine = ref.current!.nextElementSibling!.getBoundingClientRect();
+    const half = ref.current!.getBoundingClientRect().width / 2;
+    return (clientX - half - feed.left) / (feed.width + zine.width);
+  };
+  return (
+    <div ref={ref} className={"divider" + (dragging ? " is-dragging" : "")} role="separator" aria-orientation="vertical" tabIndex={0}
+      aria-label="Resize the Instagram and zine panels" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}
+      title="Drag to resize · double-click to reset"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault(); // no text selection while dragging
+        e.currentTarget.setPointerCapture(e.pointerId);
+        document.documentElement.classList.add("is-resizing");
+        setDragging(true);
+      }}
+      onPointerMove={(e) => {
+        if (!dragging) return;
+        const x = e.clientX;
+        cancelAnimationFrame(frame.current);
+        frame.current = requestAnimationFrame(() => write(at(x)));
+      }}
+      onPointerUp={(e) => {
+        if (!dragging) return;
+        cancelAnimationFrame(frame.current);
+        document.documentElement.classList.remove("is-resizing");
+        setDragging(false);
+        commit(at(e.clientX));
+      }}
+      onLostPointerCapture={() => { document.documentElement.classList.remove("is-resizing"); setDragging(false); }}
+      onDoubleClick={() => commit(SPLIT_DEFAULT)}
+      onKeyDown={(e) => {
+        const d = e.key === "ArrowLeft" ? -0.02 : e.key === "ArrowRight" ? 0.02 : 0;
+        if (d) { e.preventDefault(); commit(share + d); }
+        else if (e.key === "Home" || e.key === "Enter") { e.preventDefault(); commit(SPLIT_DEFAULT); }
+      }} />
   );
 }
 

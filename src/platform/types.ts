@@ -63,6 +63,8 @@ export interface Platform {
   persist(): Promise<boolean | null>;
   /** whether storage is already protected (never prompts). null = not applicable (desktop). */
   isPersisted(): Promise<boolean | null>;
+  /** zoom the whole interface (desktop). null on the web, where the browser's own zoom does it. */
+  setUiZoom: ((zoom: number) => Promise<void>) | null;
 }
 
 export function safeRel(rel: string): string[] {

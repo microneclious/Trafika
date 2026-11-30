@@ -13,7 +13,7 @@
 9. **Serials and caption (SER).** Set how many copies are in this edition and write the Instagram caption.
 10. **Export.** **Export IG slides** gives you the JPEGs and the caption, ready to post yourself. **Make print PDF** makes the print file. Every copy gets its own serial and barcode, and the run is logged in the ledger.
 
-Shortcuts: `V` move, `H` hand (or hold Space), `T` text, `G` grid, `Ctrl` + scroll to zoom, `Ctrl+0` to reset the zoom, `Ctrl+Z` / `Ctrl+Shift+Z` to undo and redo, arrow keys to nudge (hold `Shift` for bigger steps).
+Shortcuts: `V` move, `H` hand (or hold Space), `T` text, `G` grid, `Ctrl` + scroll or `Ctrl +` / `Ctrl −` to zoom the whole app, `Ctrl+0` to reset it (zoom one panel with the − / % / + in its corner), `Ctrl+Z` / `Ctrl+Shift+Z` to undo and redo, arrow keys to nudge (hold `Shift` for bigger steps). Drag the line between the post and the zine to give either one more room; double-click it to reset.
 
 ## Backups
 

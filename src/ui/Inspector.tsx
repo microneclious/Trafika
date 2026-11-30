@@ -131,7 +131,7 @@ function CropTab() {
           setCrop({ fx, fy }, false);
         }}
         onPointerUp={() => { drag.current = null; }}
-        onWheel={(e) => setCrop({ zoom: Math.min(5, Math.max(1, zoom * Math.exp(-e.deltaY * 0.0015))), fit: "cover" }, false)}
+        onWheel={(e) => !(e.ctrlKey || e.metaKey) && setCrop({ zoom: Math.min(5, Math.max(1, zoom * Math.exp(-e.deltaY * 0.0015))), fit: "cover" }, false)}
         title="Drag the window to move the crop. Scroll to zoom.">
         <Surface items={[{ t: "image", assetId: a.id, x: 0, y: 0, w: a.w, h: a.h, src: { x: 0, y: 0, w: 1, h: 1 }, photo: true }]} w={a.w} h={a.h} width={bw} />
         {(item.linked || side === "feed") && win(feedC.src, "feed" + (side === "feed" || item.linked ? " editing" : ""))}

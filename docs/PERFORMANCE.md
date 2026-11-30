@@ -6,7 +6,7 @@ How Trafika's speed is measured, the budgets it has to meet, and the numbers so 
 
 | What | Budget |
 |---|---|
-| Swipe, page turn, zoom, dragging a box | **no frame over 50 ms** in Chromium with the CPU 4× slower, at DPR 2. Firefox and WebKitGTK unthrottled on the reference laptop. |
+| Swipe, page turn, panel zoom, dragging a box | **no frame over 50 ms** in Chromium with the CPU 4× slower, at DPR 2. Firefox and WebKitGTK unthrottled on the reference laptop. |
 | Canvas draws | **one draw per page whose content changed.** Swiping, turning and zooming change no content, so they draw nothing once neighbours are cached; dragging a box draws its page once, on release. |
 | Startup JS | **≤ 350 kB gzip** |
 
@@ -34,7 +34,7 @@ dropped onto the window (13 slides, T1, 8 pages). Then, in order:
 | next slide ×4 | the › button on the post, four times |
 | page turn forward ×4 / back ×4 | the zine's Next / Previous button, front cover to back cover and back |
 | drag a text box | drag the cover title 80 × 40 px in 20 steps |
-| ctrl+wheel zoom | 10 ticks in, 10 out, over the zine |
+| panel zoom | the zine's Zoom in button 8 times, then Zoom out 8 times. The 1.0.0 baseline used Ctrl+wheel, 10 ticks in and 10 out, before Ctrl+wheel became whole-app zoom. |
 
 Measured per scenario: every frame interval (requestAnimationFrame), long tasks (Chromium only),
 **draws** (`renderToCanvas` calls from `Surface`), **mounts** (new canvases) and where the scenario ended up
@@ -96,7 +96,14 @@ and Firefox; 1 run for WebKitGTK. ✗ = over budget.
 | page turn forward ×4 | 67 | 15 | 233 ms ✗ · 9 · 8 (max 238 ms) | 33 ms · 0 | 108 ms ✗ · 4 |
 | page turn back ×4 | 67 | 15 | 250 ms ✗ · 8 · 8 (max 251 ms) | 17 ms · 0 | 86 ms ✗ · 4 |
 | drag a text box | 304 | 0 | 333 ms ✗ · 21 · 21 (max 333 ms) | 17 ms · 0 | 86 ms ✗ · 20 |
-| ctrl+wheel zoom | 220 | 0 | 333 ms ✗ · 20 · 20 (max 342 ms) | 84 ms ✗ · 3 | 79 ms ✗ · 20 |
+| ctrl+wheel zoom (now: panel zoom) | 220 | 0 | 333 ms ✗ · 20 · 20 (max 342 ms) | 84 ms ✗ · 3 | 79 ms ✗ · 20 |
+
+**Panel zoom (1.0.1).** Ctrl+wheel now zooms the whole app, and the panel zooms with its − / + buttons.
+The new scenario waits for every step to finish drawing, so it isn't comparable with the Ctrl+wheel row
+above: Chromium 4×, worst frame **1,800 ms**, 176 draws. Per step, the cost grows with the zoomed page
+size, because the whole page is redrawn at full size even though only part of it is visible: 133 ms at
+125 %, 817 ms at 381 %, 2,200 ms at 596 % (a 3145 × 4193 canvas, 13 megapixels). Phase 2 fixes this by
+scaling the existing pixels during the gesture and drawing only the visible area afterwards.
 
 Draw and mount counts are the same in Chromium and Firefox, and in WebKitGTK within its smaller
 window. They never changed between runs. Worst-frame medians in Chromium moved by up to 40 % between two

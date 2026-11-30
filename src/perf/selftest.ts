@@ -126,11 +126,9 @@ export async function run() {
       const box = await waitFor(() => $(".layer-box", zine()));
       await drag(box, center(box), 80, -40, 20);
     }));
-    results.push(await measure("ctrl+wheel zoom", async () => {
-      const vp = $(".viewport", zine())!;
-      const c = center(vp);
-      for (let s = 0; s < 10; s++) { wheel(vp, c.x, c.y, { deltaY: -100, ctrlKey: true }); await sleep(30); }
-      for (let s = 0; s < 10; s++) { wheel(vp, c.x, c.y, { deltaY: 100, ctrlKey: true }); await sleep(30); }
+    results.push(await measure("panel zoom", async () => {
+      for (let s = 0; s < 8; s++) { need(byLabel(zine(), "Zoom in"), "Zoom in").click(); await sleep(60); }
+      for (let s = 0; s < 8; s++) { need(byLabel(zine(), "Zoom out"), "Zoom out").click(); await sleep(60); }
     }));
 
     await post({ ua: navigator.userAgent, dpr: devicePixelRatio, viewport: { width: innerWidth, height: innerHeight }, errors, results: Object.fromEntries(results) });

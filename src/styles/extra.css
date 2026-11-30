@@ -83,7 +83,7 @@ canvas.picking, .tool-picker canvas { cursor: crosshair; }
 .tool-text .post-media, .tool-picker .post-media { cursor: inherit; }
 .post-media .track { display: flex; height: 100%; will-change: transform; }
 .post-media .track.settling { transition: transform 240ms var(--ease-out); }
-.post-media .slide { position: relative; flex: 0 0 auto; height: 100%; }
+.post-media .slide { position: relative; flex: 0 0 auto; height: 100%; overflow: hidden; }
 .post-media .layer-overlay { position: absolute; left: 0; top: 0; }
 .post-empty { display: grid; place-items: center; height: 100%; color: #888; font-size: 0.9em; }
 .swipe { position: absolute; top: 50%; translate: 0 -50%; width: 1.9em; height: 1.9em; border-radius: 50%; border: 0; background: rgb(255 255 255 / 0.85); color: #111; display: grid; place-items: center; z-index: 3; }
@@ -250,3 +250,12 @@ canvas.picking, .tool-picker canvas { cursor: crosshair; }
 .status-btn:hover { color: var(--color-ink); }
 .status-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .status-btn.warn { color: var(--color-warn); }
+
+/* per-panel zoom (Ctrl+wheel zooms the whole app) */
+.zoom-ctl { position: absolute; right: var(--space-sm); bottom: var(--space-sm); z-index: var(--z-raised); display: flex; align-items: stretch; background: var(--color-paper-3); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); font-family: var(--font-mono); font-size: var(--text-2xs); opacity: 0.72; transition: opacity 120ms; }
+.viewport:hover .zoom-ctl, .zoom-ctl:focus-within { opacity: 1; }
+.zoom-ctl button { background: none; border: 0; color: var(--color-ink-2); min-width: 28px; height: 26px; padding: 0 var(--space-2xs); cursor: pointer; font: inherit; }
+.zoom-ctl button:hover:not(:disabled) { color: var(--color-ink); background: var(--color-paper-2); }
+.zoom-ctl button:disabled { opacity: 0.35; cursor: default; }
+.zoom-ctl .pct { min-width: 46px; border-inline: var(--rule-hair) solid var(--color-rule); }
+.zoom-ctl button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }

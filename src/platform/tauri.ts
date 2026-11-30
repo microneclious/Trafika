@@ -23,6 +23,7 @@ const writeBytes = (rel: string, data: Uint8Array) =>
 export const tauriPlatform: Platform = {
   kind: "desktop",
   caps: { printers: true, systemFonts: true, folders: true, volatile: false },
+  setUiZoom: (zoom) => getCurrentWebview().setZoom(zoom),
   rootLabel: () => invoke<string>("zines_root"),
 
   readText: (rel) => invoke<string | null>("read_text", { rel }),

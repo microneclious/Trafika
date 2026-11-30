@@ -78,7 +78,8 @@ function Post({ k }: { k: number }) {
   const { issue, slide, selectSlide, profile, tool, picking } = useStore();
   const slides = issue ? slidesOf(issue) : [];
   const n = slides.length;
-  const inner = (PHONE_W - 20) * k;
+  // whole pixels: a fractional slide width lets a sliver of the next slide show at the edge
+  const inner = Math.max(1, Math.round((PHONE_W - 20) * k));
   const lists = useMemo(() => (issue ? slides.map((_, i) => slideItems(issue, i)) : []), [issue, n]);
   const [pos, setPos] = useState(slide);
   const [settling, setSettling] = useState(false);
@@ -118,7 +119,7 @@ function Post({ k }: { k: number }) {
   return (
     <div className="phone" style={{ width: PHONE_W * k, fontSize: 13 * k, padding: `${14 * k}px ${10 * k}px ${12 * k}px` }}>
       <div className="post-head" style={{ height: 46 * k }}><Avatar size={30 * k} /><b>{profile.handle || "your.handle"}</b><span className="count">{n ? Math.round(pos) + 1 : 0}/{n}</span></div>
-      <div ref={media} className="post-media" style={{ width: inner, height: inner / RATIOS[issue.feedRatio].r }}
+      <div ref={media} className="post-media" style={{ width: inner, height: Math.round(inner / RATIOS[issue.feedRatio].r) }}
         onPointerDown={(e) => {
           if (!canDrag || (e.target as HTMLElement).closest(".layer-box,.swipe") || e.button !== 0) return;
           drag.current = { x: e.clientX, p: posRef.current, t: performance.now() };
@@ -137,9 +138,12 @@ function Post({ k }: { k: number }) {
           drag.current = null;
           const v = (e.clientX - d.x) / Math.max(1, performance.now() - d.t);
           settle(Math.abs(v) > 0.5 ? (v < 0 ? Math.floor(posRef.current) + 1 : Math.ceil(posRef.current) - 1) : posRef.current);
-        }}>
+        }}
+        // a drag cut short (window switch, touchpad cancel) must still land on a whole slide
+        onPointerCancel={() => { if (drag.current) { drag.current = null; settle(posRef.current); } }}
+        onLostPointerCapture={() => { if (drag.current) { drag.current = null; settle(posRef.current); } }}>
         {n ? (
-          <div className={"track" + (settling ? " settling" : "")} style={{ transform: `translateX(${-pos * inner}px)` }}>
+          <div className={"track" + (settling ? " settling" : "")} style={{ transform: `translate3d(${-Math.round(pos * inner)}px, 0, 0)` }}>
             {lists.map((items, i) => (
               <div key={i} className="slide" style={{ width: inner }}>
                 {Math.abs(i - pos) < 1.6 && <Surface items={items} w={W} h={H} width={inner} />}

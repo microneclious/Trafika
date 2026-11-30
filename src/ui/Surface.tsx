@@ -4,6 +4,7 @@ import { onImagesChanged, previewImages } from "../render/images";
 import { renderToCanvas } from "../render/renderer";
 import { perf } from "../perf/probe";
 import { useStore } from "../store/store";
+import { onRenderScaleChange, renderScale } from "./uiZoom";
 
 const fontListeners = new Set<() => void>();
 if (typeof document !== "undefined") {
@@ -20,11 +21,11 @@ export function Surface({ items, w, h, width, className, title, style }: { items
   useEffect(() => { if (import.meta.env.MODE !== "production") perf().mounts++; }, []);
   useEffect(() => onImagesChanged(() => setTick((t) => t + 1)), []);
   useEffect(() => { const f = () => setTick((t) => t + 1); fontListeners.add(f); return () => { fontListeners.delete(f); }; }, []);
+  useEffect(() => onRenderScaleChange(() => setTick((t) => t + 1)), []); // zoomed: redraw sharp
   useEffect(() => {
     const c = ref.current;
     if (!c || width <= 0) return;
-    const dpr = window.devicePixelRatio || 1;
-    const px = Math.min(width * dpr, MAX_PX, (MAX_PX * w) / h);
+    const px = Math.min(width * renderScale(), MAX_PX, (MAX_PX * w) / h);
     const id = requestAnimationFrame(() => {
       if (import.meta.env.MODE === "production") { renderToCanvas(items, w, h, { scale: px / w, images: previewImages }, c); return; }
       const t0 = performance.now(), p = perf();
